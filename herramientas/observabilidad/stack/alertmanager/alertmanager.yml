@@ -1,0 +1,59 @@
+# Alertmanager: recibe las alertas de Prometheus, las agrupa y manda el correo.
+# Destinatarios: editar «to» abajo, hacer commit, git pull en la VM y
+#   docker compose kill -s SIGHUP alertmanager   (relee sin reiniciar)
+# Probar después de editar:  amtool check-config alertmanager.yml
+global:
+  # Relay interno (el mismo de Business Trip y la analítica): puerto 25, sin usuario; acepta por IP de origen
+  # (las VMs salen como 192.168.3.83 por el NAT). VA-App-Mail (10.68.3.185) ofrece STARTTLS con el certificado
+  # PÚBLICO de smtp-relay.gmail.com (Google Trust Services), no uno de la CA interna. Por eso se valida contra las CAs
+  # públicas de la imagen con ese nombre (comprobado 2026-12-30: verify 0 con ese nombre, 62 con el de VA-App-Mail).
+  # Se exige cifrado: si algún día el relay deja de ofrecerlo, el correo falla en lugar de ir sin cifrar.
+  smtp_smarthost: VA-App-Mail.cusa.canon.com:25
+  smtp_from: "Observabilidad canonapps <observabilidad@cusa.canon.com>"
+  smtp_hello: observabilidad.canonapps
+  smtp_require_tls: true
+  smtp_tls_config:
+    server_name: smtp-relay.gmail.com
+
+templates:
+  - /etc/alertmanager/plantillas/*.tmpl
+
+route:
+  receiver: equipo-infra
+  # Un correo por tipo de alerta y máquina (si caen 3 sitios de la misma VM, llega uno solo).
+  group_by: [alertname, vm]
+  group_wait: 1m
+  group_interval: 10m
+  # Si sigue activa, recordar: críticas cada 2 h, avisos una vez al día.
+  repeat_interval: 24h
+  routes:
+    - matchers: [severidad="critico"]
+      receiver: equipo-infra
+      repeat_interval: 2h
+
+inhibit_rules:
+  # Si una máquina no responde, no mandar además las alertas de sus sitios y contenedores.
+  - source_matchers: [alertname="MaquinaSinResponder"]
+    target_matchers: [alertname=~"SitioSinResponder|ContenedoresSinDatos"]
+    equal: [vm]
+  # Si ya salió la versión urgente, callar la normal.
+  - source_matchers: [alertname="CertificadoPorVencerUrgente"]
+    target_matchers: [alertname="CertificadoPorVencer"]
+    equal: [instance]
+  - source_matchers: [alertname="DiscoLleno"]
+    target_matchers: [alertname="DiscoCasiLleno"]
+    equal: [vm]
+
+receivers:
+  - name: equipo-infra
+    email_configs:
+      - to: >-
+          mtrejo@cusa.canon.com,
+          albertogarcia@cusa.canon.com,
+          oscardelao@cusa.canon.com,
+          dromero@cusa.canon.com
+        send_resolved: true
+        headers:
+          Subject: '{{ template "correo.asunto" . }}'
+        html: '{{ template "correo.html" . }}'
+        text: '{{ template "correo.texto" . }}'

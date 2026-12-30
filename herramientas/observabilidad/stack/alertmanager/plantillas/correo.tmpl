@@ -1,0 +1,32 @@
+{{/* Correo de alertas en español. Sin enlaces a Alertmanager (no está publicado): solo a Grafana. */}}
+
+{{ define "correo.asunto" -}}
+{{ if eq .Status "firing" }}{{ if eq .CommonLabels.severidad "critico" }}🔴 CRÍTICO{{ else }}🟡 Aviso{{ end }}{{ else }}✅ Resuelto{{ end }} · {{ with index .Alerts 0 }}{{ .Annotations.resumen }}{{ end }}{{ if gt (len .Alerts) 1 }} ({{ len .Alerts }} en total){{ end }}
+{{- end }}
+
+{{ define "correo.texto" -}}
+{{ range .Alerts -}}
+{{ if eq .Status "firing" }}ACTIVA{{ else }}RESUELTA{{ end }}: {{ .Annotations.resumen }}
+{{ .Annotations.detalle }}
+Máquina: {{ .Labels.vm }}{{ with .Labels.app }} · App: {{ . }}{{ end }}{{ with .Labels.responsable }} · Responsable: {{ . }}{{ end }}
+Desde: {{ .StartsAt.Local.Format "2006-01-02 15:04" }}{{ if eq .Status "resolved" }} · Hasta: {{ .EndsAt.Local.Format "2006-01-02 15:04" }}{{ end }}
+
+{{ end -}}
+Tablero: https://grafana.corp.cmex.canon.com:8089/d/mapa-vms
+{{- end }}
+
+{{ define "correo.html" -}}
+<!DOCTYPE html>
+<html lang="es"><body style="font-family:Segoe UI,Arial,sans-serif;font-size:14px;color:#1f2328">
+{{ range .Alerts -}}
+<div style="border-left:4px solid {{ if eq .Status "resolved" }}#1a7f37{{ else if eq .Labels.severidad "critico" }}#cf222e{{ else }}#bf8700{{ end }};padding:8px 12px;margin:0 0 12px">
+  <p style="margin:0 0 4px"><strong>{{ if eq .Status "firing" }}ACTIVA{{ else }}RESUELTA{{ end }}: {{ .Annotations.resumen }}</strong></p>
+  <p style="margin:0 0 4px">{{ .Annotations.detalle }}</p>
+  <p style="margin:0;color:#57606a">Máquina: {{ .Labels.vm }}{{ with .Labels.app }} · App: {{ . }}{{ end }}{{ with .Labels.responsable }} · Responsable: {{ . }}{{ end }}<br>
+  Desde: {{ .StartsAt.Local.Format "2006-01-02 15:04" }}{{ if eq .Status "resolved" }} · Hasta: {{ .EndsAt.Local.Format "2006-01-02 15:04" }}{{ end }}</p>
+</div>
+{{ end -}}
+<p><a href="https://grafana.corp.cmex.canon.com:8089/d/mapa-vms">Abrir el Mapa de VMs en Grafana</a></p>
+<p style="color:#57606a;font-size:12px">Correo automático de la observabilidad de canonapps. Para dejar de recibirlo, pedirlo al responsable de infraestructura.</p>
+</body></html>
+{{- end }}

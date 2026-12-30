@@ -1,0 +1,114 @@
+# Alertas de canonapps. Prometheus las evalúa cada 30 s y las manda a Alertmanager, que envía el correo.
+# Severidad: critico = algo está caído o a punto de fallar · aviso = hay que revisarlo en horario normal.
+# Probar después de editar:  promtool check rules alertas.yml  ·  promtool test rules pruebas.yml
+groups:
+  - name: disponibilidad
+    rules:
+      - alert: MaquinaSinResponder
+        expr: up{job=~"node|windows"} == 0
+        for: 3m
+        labels: { severidad: critico }
+        annotations:
+          resumen: "La máquina {{ $labels.vm }} no responde"
+          detalle: "Prometheus no puede leer {{ $labels.instance }} desde hace 3 minutos. La VM puede estar apagada, sin red o con el exportador detenido."
+
+      - alert: SitioSinResponder
+        expr: probe_success == 0
+        for: 3m
+        labels: { severidad: critico }
+        annotations:
+          resumen: "{{ $labels.app }} no responde"
+          detalle: "{{ $labels.instance }} falla desde hace 3 minutos (sin respuesta, error HTTP o certificado inválido)."
+
+      - alert: ContenedoresSinDatos
+        expr: up{job="contenedores"} == 0
+        for: 10m
+        labels: { severidad: aviso }
+        annotations:
+          resumen: "Sin datos de contenedores de {{ $labels.vm }}"
+          detalle: "cAdvisor ({{ $labels.instance }}) no responde desde hace 10 minutos. Las apps pueden estar bien; se perdió la vista de sus contenedores."
+
+  - name: certificados
+    rules:
+      - alert: CertificadoPorVencer
+        expr: (probe_ssl_earliest_cert_expiry - time()) / 86400 < 30
+        for: 1h
+        labels: { severidad: aviso }
+        annotations:
+          resumen: "El certificado de {{ $labels.app }} vence en {{ $value | printf \"%.0f\" }} días"
+          detalle: "Renovarlo con la CA interna (guía infraestructura/04-tls-certificados.md). Sitio: {{ $labels.instance }}."
+
+      - alert: CertificadoPorVencerUrgente
+        expr: (probe_ssl_earliest_cert_expiry - time()) / 86400 < 7
+        for: 1h
+        labels: { severidad: critico }
+        annotations:
+          resumen: "URGENTE: el certificado de {{ $labels.app }} vence en {{ $value | printf \"%.0f\" }} días"
+          detalle: "Al vencer, los navegadores bloquean el sitio. Sitio: {{ $labels.instance }}."
+
+  - name: recursos
+    rules:
+      - alert: DiscoCasiLleno
+        expr: >
+          100 * (1 - node_filesystem_avail_bytes{fstype!~"tmpfs|overlay|squashfs|ramfs"}
+                     / node_filesystem_size_bytes{fstype!~"tmpfs|overlay|squashfs|ramfs"}) > 85
+          or
+          100 * (1 - windows_logical_disk_free_bytes{volume=~"[A-Z]:"} / windows_logical_disk_size_bytes{volume=~"[A-Z]:"}) > 85
+        for: 15m
+        labels: { severidad: aviso }
+        annotations:
+          resumen: "Disco de {{ $labels.vm }} al {{ $value | printf \"%.0f\" }} %"
+          detalle: "{{ $labels.mountpoint }}{{ $labels.volume }} pasó del 85 %. Revisar imágenes viejas de Docker, respaldos o logs."
+
+      - alert: DiscoLleno
+        expr: >
+          100 * (1 - node_filesystem_avail_bytes{fstype!~"tmpfs|overlay|squashfs|ramfs"}
+                     / node_filesystem_size_bytes{fstype!~"tmpfs|overlay|squashfs|ramfs"}) > 95
+          or
+          100 * (1 - windows_logical_disk_free_bytes{volume=~"[A-Z]:"} / windows_logical_disk_size_bytes{volume=~"[A-Z]:"}) > 95
+        for: 5m
+        labels: { severidad: critico }
+        annotations:
+          resumen: "URGENTE: disco de {{ $labels.vm }} al {{ $value | printf \"%.0f\" }} %"
+          detalle: "{{ $labels.mountpoint }}{{ $labels.volume }} pasó del 95 %. Con el disco lleno las bases de datos y Docker dejan de escribir."
+
+      - alert: MemoriaAlta
+        expr: >
+          100 * (1 - node_memory_MemAvailable_bytes / node_memory_MemTotal_bytes) > 90
+          or
+          100 * (1 - windows_memory_available_bytes / (windows_memory_physical_total_bytes or windows_cs_physical_memory_bytes)) > 90
+        for: 15m
+        labels: { severidad: aviso }
+        annotations:
+          resumen: "{{ $labels.vm }} usa el {{ $value | printf \"%.0f\" }} % de su RAM"
+          detalle: "Lleva 15 minutos arriba del 90 %. Revisar en Grafana qué contenedor crece."
+
+      - alert: CpuAlta
+        expr: >
+          100 * (1 - avg without (cpu, mode) (rate(node_cpu_seconds_total{mode="idle"}[5m]))) > 85
+          or
+          100 * (1 - avg without (core, mode) (rate(windows_cpu_time_total{mode="idle"}[5m]))) > 70
+        for: 15m
+        labels: { severidad: aviso }
+        annotations:
+          resumen: "{{ $labels.vm }} con CPU al {{ $value | printf \"%.0f\" }} %"
+          detalle: "Lleva 15 minutos alta (VMs: más de 85 %; servidor físico: más de 70 %, porque lo comparten todas las VMs)."
+
+  - name: contenedores
+    rules:
+      - alert: ContenedorReiniciandose
+        expr: changes(container_start_time_seconds{name!=""}[15m]) > 2
+        labels: { severidad: aviso }
+        annotations:
+          resumen: "{{ $labels.name }} se reinició {{ $value }} veces en 15 min ({{ $labels.vm }})"
+          detalle: "Revisar con: docker logs --tail 100 {{ $labels.name }}"
+
+      - alert: ContenedorCercaDelTope
+        expr: >
+          100 * container_memory_working_set_bytes{name!=""}
+              / (container_spec_memory_limit_bytes{name!=""} > 0) > 90
+        for: 10m
+        labels: { severidad: aviso }
+        annotations:
+          resumen: "{{ $labels.name }} usa el {{ $value | printf \"%.0f\" }} % de su tope de memoria ({{ $labels.vm }})"
+          detalle: "Si llega al 100 % Docker lo reinicia. Subir mem_limit o revisar por qué crece."

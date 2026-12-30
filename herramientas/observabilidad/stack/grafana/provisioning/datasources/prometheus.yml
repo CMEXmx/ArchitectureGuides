@@ -7,3 +7,14 @@ datasources:
     url: http://prometheus:9090
     isDefault: true
     editable: false
+
+  # Para ver en Grafana (Alertas › Alertas activas) lo que Alertmanager está avisando por correo, y silenciar.
+  - name: Alertmanager
+    uid: alertmanager
+    type: alertmanager
+    access: proxy
+    url: http://alertmanager:9093
+    editable: false
+    jsonData:
+      implementation: prometheus
+      handleGrafanaManagedAlerts: false

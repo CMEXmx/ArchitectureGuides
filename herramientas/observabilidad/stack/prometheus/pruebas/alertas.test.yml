@@ -1,0 +1,95 @@
+# Pruebas de las reglas (no las carga Prometheus). Correr desde stack/prometheus:
+#   docker run --rm -v "$PWD:/p" -w /p --entrypoint promtool prom/prometheus:v3.17.0 test rules pruebas/alertas.test.yml
+rule_files: [../reglas/alertas.yml]
+evaluation_interval: 30s
+
+tests:
+  - name: VM caída 3 minutos dispara; 2 minutos no
+    interval: 30s
+    input_series:
+      - series: 'up{job="node", vm="jenkins", instance="10.10.0.11:9100"}'
+        values: "1 1 0 0 0 0 0 0 0 0 0"
+    alert_rule_test:
+      - eval_time: 2m
+        alertname: MaquinaSinResponder
+        exp_alerts: []
+      - eval_time: 5m
+        alertname: MaquinaSinResponder
+        exp_alerts:
+          - exp_labels: { severidad: critico, job: node, vm: jenkins, instance: "10.10.0.11:9100" }
+            exp_annotations:
+              resumen: "La máquina jenkins no responde"
+              detalle: "Prometheus no puede leer 10.10.0.11:9100 desde hace 3 minutos. La VM puede estar apagada, sin red o con el exportador detenido."
+
+  - name: Certificado a 20 días = aviso, no urgente
+    interval: 1m
+    input_series:
+      - series: 'probe_ssl_earliest_cert_expiry{app="Jenkins", instance="https://jenkins.corp.cmex.canon.com:8090/login"}'
+        values: "1728000x150"   # vence 20 días después del inicio de la prueba (t=0)
+    alert_rule_test:
+      - eval_time: 2h
+        alertname: CertificadoPorVencer
+        exp_alerts:
+          - exp_labels: { severidad: aviso, app: Jenkins, instance: "https://jenkins.corp.cmex.canon.com:8090/login" }
+            exp_annotations:
+              resumen: "El certificado de Jenkins vence en 20 días"
+              detalle: "Renovarlo con la CA interna (guía infraestructura/04-tls-certificados.md). Sitio: https://jenkins.corp.cmex.canon.com:8090/login."
+      - eval_time: 2h
+        alertname: CertificadoPorVencerUrgente
+        exp_alerts: []
+
+  - name: Disco Linux al 90 % = aviso; Windows al 50 % = nada
+    interval: 1m
+    input_series:
+      - series: 'node_filesystem_avail_bytes{vm="observabilidad", mountpoint="/", fstype="ext4"}'
+        values: "10x20"
+      - series: 'node_filesystem_size_bytes{vm="observabilidad", mountpoint="/", fstype="ext4"}'
+        values: "100x20"
+      - series: 'windows_logical_disk_free_bytes{vm="SIS-3007", volume="H:"}'
+        values: "50x20"
+      - series: 'windows_logical_disk_size_bytes{vm="SIS-3007", volume="H:"}'
+        values: "100x20"
+    alert_rule_test:
+      - eval_time: 16m
+        alertname: DiscoCasiLleno
+        exp_alerts:
+          - exp_labels: { severidad: aviso, vm: observabilidad, mountpoint: "/", fstype: ext4 }
+            exp_annotations:
+              resumen: "Disco de observabilidad al 90 %"
+              detalle: "/ pasó del 85 %. Revisar imágenes viejas de Docker, respaldos o logs."
+
+  - name: RAM del servidor físico (Windows) al 95 %
+    interval: 1m
+    input_series:
+      - series: 'windows_memory_available_bytes{vm="SIS-3007", instance="10.10.0.1:9182", job="windows"}'
+        values: "5x20"
+      - series: 'windows_memory_physical_total_bytes{vm="SIS-3007", instance="10.10.0.1:9182", job="windows"}'
+        values: "100x20"
+    alert_rule_test:
+      - eval_time: 16m
+        alertname: MemoriaAlta
+        exp_alerts:
+          - exp_labels: { severidad: aviso, vm: SIS-3007, instance: "10.10.0.1:9182", job: windows }
+            exp_annotations:
+              resumen: "SIS-3007 usa el 95 % de su RAM"
+              detalle: "Lleva 15 minutos arriba del 90 %. Revisar en Grafana qué contenedor crece."
+
+  - name: Contenedor al 95 % de su tope; otro sin tope no alerta
+    interval: 1m
+    input_series:
+      - series: 'container_memory_working_set_bytes{vm="central-analitica", name="superset"}'
+        values: "95x15"
+      - series: 'container_spec_memory_limit_bytes{vm="central-analitica", name="superset"}'
+        values: "100x15"
+      - series: 'container_memory_working_set_bytes{vm="jenkins", name="sin-tope"}'
+        values: "95x15"
+      - series: 'container_spec_memory_limit_bytes{vm="jenkins", name="sin-tope"}'
+        values: "0x15"
+    alert_rule_test:
+      - eval_time: 11m
+        alertname: ContenedorCercaDelTope
+        exp_alerts:
+          - exp_labels: { severidad: aviso, vm: central-analitica, name: superset }
+            exp_annotations:
+              resumen: "superset usa el 95 % de su tope de memoria (central-analitica)"
+              detalle: "Si llega al 100 % Docker lo reinicia. Subir mem_limit o revisar por qué crece."
