@@ -103,8 +103,8 @@ error_page 497 =301 https://$http_host$request_uri;   # http:// al puerto HTTPS 
 ## 4. HSTS
 
 HSTS obliga al navegador a usar HTTPS en un **nombre**, en **todos sus puertos**. Se activa solo cuando **todo** lo
-que cuelga de ese nombre va por HTTPS — si no, deja de abrir lo que siga por HTTP (p. ej. Jenkins en
-`canonapps:8090`). Al activarlo, empezar corto y subir:
+que cuelga de ese nombre va por HTTPS — si no, deja de abrir lo que siga por HTTP. Desde 2026-12-30 los tres
+puertos publicados (8086, 8087 y 8090) van por HTTPS, así que ya se puede activar. Al activarlo, empezar corto y subir:
 ```nginx
 add_header Strict-Transport-Security "max-age=300" always;      # luego 31536000
 ```

@@ -458,8 +458,8 @@ app debe cumplir con HTTPS:
 - Cookies marcadas **`Secure`**.
 - Las direcciones de la app (las que van en correos y enlaces) con `https://`.
 - `http://` redirige a `https://` en el mismo puerto (nginx: `error_page 497 =301 https://$http_host$request_uri;`).
-- **HSTS apagado** mientras algo con el mismo nombre siga por HTTP (p. ej. Jenkins en `canonapps:8090`): el navegador
-  lo forzaría a HTTPS y dejaría de abrir.
+- **HSTS apagado** mientras algo con el mismo nombre siga por HTTP: el navegador lo forzaría a HTTPS y dejaría de
+  abrir ([03-estandar-nginx.md](../infraestructura/03-estandar-nginx.md#4-hsts)).
 - Si la app habla consigo misma por la red interna de Docker (`http://servicio:puerto`), revisa que las cookies
   `Secure` no rompan esas llamadas (nos pasó con Superset: errores comunes).
 
@@ -523,7 +523,7 @@ tail -1 ~/.ssh/authorized_keys | cut -c1-110      # restrict,command="/usr/local
 | `command="…"` | Solo puede correr ese script, pida lo que pida |
 | `from="10.10.0.11"` | Solo vale desde la VM de Jenkins |
 
-**14.4 El job** (Jenkins en el navegador: http://jenkins.corp.cmex.canon.com:8090):
+**14.4 El job** (Jenkins en el navegador: https://jenkins.corp.cmex.canon.com:8090):
 1. **+ Nueva tarea** › nombre `desplegar-viajes` › **Pipeline** › OK.
 2. En **Pipeline** › Definición *Pipeline script*, pega:
 ```groovy

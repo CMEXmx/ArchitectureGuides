@@ -44,7 +44,8 @@ Resumen:
 
 1. Repite los pasos 1–5 con archivos nuevos (`nuevo.key`, `nuevo.csr`), sin tocar los vigentes.
 2. Comprueba la pareja y reemplaza `tls.crt`/`tls.key` con los mismos dueños y permisos.
-3. Reinicia nginx (`ca restart nginx`) o despliega desde Jenkins.
+3. Recrea el nginx para que lea los archivos nuevos: en la app, despliega desde Jenkins; en Jenkins,
+   `cd /opt/jenkins && docker compose up -d --force-recreate nginx`. Un `restart` puede seguir viendo los archivos viejos.
 4. Desde tu PC: el candado debe mostrar la fecha nueva. Actualiza la tabla.
 
 ## 5. Certificados emitidos
@@ -52,7 +53,7 @@ Resumen:
 | Nombre(s) | VM | Emitido | Vence | Renovar en |
 |---|---|---|---|---|
 | analitica.corp.cmex.canon.com, canonapps.corp.cmex.canon.com | central-analitica | 2026-12-29 | **2028-12-28** | Octubre 2028 |
-| jenkins.corp.cmex.canon.com | jenkins | — | — | Pendiente |
+| jenkins.corp.cmex.canon.com | jenkins | 2026-12-30 | **Diciembre 2028** | Octubre 2028 |
 
 ## 6. Lo que la app debe cumplir con HTTPS
 
