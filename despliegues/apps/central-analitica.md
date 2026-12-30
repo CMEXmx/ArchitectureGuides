@@ -3,17 +3,17 @@
 | Dato | Valor |
 |---|---|
 | Qué es | Ventas históricas y presupuesto de Canon NZ sobre el DW, con tableros de Superset incrustados |
-| Dirección | **https://analitica.corp.cmex.canon.com:8086** · Superset (autores) **:8087** |
+| Dirección | **https://analitica.corp.cmex.canon.com:8086** · Estudio (Superset de autores) **https://estudio.corp.cmex.canon.com:8087** (`.env`: `SUPERSET_ESTUDIO_URL`) |
 | Repositorio | `CMEXmx/HistoricalSalesNZ`, rama `main` |
 | VM | `central-analitica` · 10.10.0.10 · 6 vCPU · 16 GB fija · 200 GB · usuario `data-admin` |
 | Carpeta | `/opt/central-analitica` |
 | Puertos | 8086 → nginx :80 (app) · 8087 → nginx :8091 (Superset). Nada más publicado |
 | Firewall | Servidor: regla `Central Analitica 8086-8087` (Domain) · VM: `ufw` 22 desde 10.10.0.0/24, 8086, 8087 |
-| HTTPS | Certificado de la CA interna (analitica + canonapps), vence **2028-12-28**, en `/etc/canonapps/tls`; `.env`: `TLS_DIR`, `COOKIE_SECURE=true`, URLs `https://` |
+| HTTPS | Certificado de la CA interna (analitica + canonapps + estudio), vence **2028-12-29**, en `/etc/canonapps/tls`; `.env`: `TLS_DIR`, `COOKIE_SECURE=true`, URLs `https://` |
 | Despliegue | Jenkins › job de Central Analitica › **Construir ahora** (llave `deploy_central`, script `/usr/local/bin/desplegar-central-analitica`) |
 | Instalar a mano | `cd /opt/central-analitica && bash instalar.sh` · prueba en seco: `bash instalar.sh revisar` |
 | Guías de la app | `DEPLOY.md` (instalar) · `docs/OPERACION.md` (actualizar, restaurar) · `docs/VISTAS_DEL_DW.md` |
-| Atajo | No existe `ca` en la VM: usar `docker compose -f docker-compose.yml -f docker-compose.prod.yml …` (o crearlo, DEPLOY paso 5) |
+| Atajo | `ca` = `docker compose -f docker-compose.yml -f docker-compose.prod.yml` (alias en `~/.bashrc` de `data-admin`, desde 2026-12-30) |
 
 ## Servicios
 
@@ -48,6 +48,11 @@
   `docker compose -f docker-compose.yml -f docker-compose.prod.yml run --rm -T --no-deps api python -m app.herramientas.dominio_tableros`
 - **Rentabilidad:** costo, utilidad y margen solo con el rol **«Ver rentabilidad»** en el espacio (se suma a los otros
   roles). Tras asignarlo, la persona recarga la app o vuelve a entrar a «Estudio».
+- **Estudio con su propio nombre:** el iframe de los tableros (pase de invitado) y el Estudio (sesión de autor) son
+  el mismo Superset; si comparten nombre, la cookie de uno pisa la del otro → «Acceso denegado» y, por los reintentos
+  de login, *429*. Por eso el Estudio usa `estudio.corp…` y el límite de nginx solo cuenta el `POST` de login.
+- **Datasets de los tableros:** solo **físicos** (una vista en el esquema `bi`). Un dataset virtual (SQL) aparece
+  vacío en la app: Superset filtra la vista de abajo, que no está en el pase del tablero.
 - **Administradores iniciales:** J00853, J02111, J02076.
 - **Aviso esperado:** `The "BI_DB_PASSWORD" variable is not set` (opcional, sin efecto).
 

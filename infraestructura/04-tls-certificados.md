@@ -52,7 +52,7 @@ Resumen:
 
 | Nombre(s) | VM | Emitido | Vence | Renovar en |
 |---|---|---|---|---|
-| analitica.corp.cmex.canon.com, canonapps.corp.cmex.canon.com | central-analitica | 2026-12-29 | **2028-12-28** | Octubre 2028 |
+| analitica.corp.cmex.canon.com, canonapps.corp.cmex.canon.com, estudio.corp.cmex.canon.com | central-analitica | 2026-12-30 (reemitido para sumar `estudio`) | **2028-12-29** | Octubre 2028 |
 | jenkins.corp.cmex.canon.com | jenkins | 2026-12-30 | **Diciembre 2028** | Octubre 2028 |
 | grafana.corp.cmex.canon.com | observabilidad | 2026-12-30 | **2028-12-29** | Octubre 2028 |
 

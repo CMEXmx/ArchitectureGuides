@@ -75,10 +75,14 @@ Zona `corp.cmex.canon.com` en 192.168.3.164.
 |---|---|---|
 | `canonapps` | A | 192.168.3.83 — **si el servidor cambia de IP, solo se cambia este** |
 | `analitica` | CNAME | canonapps.corp.cmex.canon.com |
+| `estudio` | CNAME | canonapps.corp.cmex.canon.com — Estudio (Superset de autores) de la Central de Analítica, `:8087` |
 | `jenkins` | CNAME | canonapps.corp.cmex.canon.com |
 | `grafana` | CNAME | canonapps.corp.cmex.canon.com |
 
 Regla: **un CNAME por app hacia `canonapps`**. Es solo un nombre interno; no abre puertos ni publica nada a internet.
+Excepción: si una app muestra **dos sitios con sesiones distintas** (por ejemplo, la app con tableros incrustados y
+el editor de Superset), cada uno lleva **su propio nombre**. Las cookies del navegador se separan por nombre, no por
+puerto: con el mismo nombre, una sesión pisa a la otra (nos pasó con «Acceso denegado» y 429 en el Estudio).
 
 ## 5. Firewall
 
