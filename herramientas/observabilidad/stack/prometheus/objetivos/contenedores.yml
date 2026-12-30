@@ -1,4 +1,4 @@
-# VMs Linux con node-exporter (:8081). Al crear o retirar una VM, actualizar aquí y en vms.yml.
+# VMs Linux con cAdvisor (:8081), uno por VM: memoria y CPU de cada contenedor. Al crear o retirar una VM, actualizar aquí y en vms.yml.
 - targets: [10.10.0.10:8081]
   labels: { vm: central-analitica, app: Central de Analítica, funcion: "Ventas NZ: web, API, Superset y su base", responsable: Desarrollo, ambiente: produccion }
 - targets: [10.10.0.11:8081]

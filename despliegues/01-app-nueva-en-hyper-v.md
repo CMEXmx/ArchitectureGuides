@@ -41,7 +41,7 @@ firewall y DNS.
 
 ```
 Red corporativa 192.168.3.0/24 (sin salida a internet de entrada)
-  DNS (192.168.3.164): canonapps → 192.168.3.83 · analitica, jenkins → CNAME canonapps
+  DNS (192.168.3.164): canonapps → 192.168.3.83 · analitica, jenkins, grafana → CNAME canonapps
                                         │
 SIS-3007 · 192.168.3.83 · Dell PowerEdge T550 · Windows Server 2022 · 16 hilos · 63 GB RAM
   · IIS «TSO OpCenter» en 80/443 (preexistente, NO es nuestro: no usar esos puertos)
@@ -50,7 +50,8 @@ SIS-3007 · 192.168.3.83 · Dell PowerEdge T550 · Windows Server 2022 · 16 hil
   · Arcserve UDP: respalda C: y H: cada noche a \\SIS-2171
         │ NAT por puerto
         ├─ :8086, :8087 → 10.10.0.10  VM central-analitica (6 vCPU · 16 GB · 200 GB)
-        └─ :8090        → 10.10.0.11  VM jenkins          (4 vCPU · 8 GB · 100 GB)
+        ├─ :8090        → 10.10.0.11  VM jenkins          (4 vCPU · 8 GB · 100 GB)
+        └─ :8089        → 10.10.0.12  VM observabilidad   (2 vCPU · 6 GB · 100 GB)
 ```
 
 **Asignaciones** (actualízalas al crear una app):
@@ -60,7 +61,7 @@ SIS-3007 · 192.168.3.83 · Dell PowerEdge T550 · Windows Server 2022 · 16 hil
 | 10.10.0.1 | (servidor, puerta del NAT) | — | — |
 | 10.10.0.10 | central-analitica | 8086 (app), 8087 (Superset) | analitica.corp.cmex.canon.com |
 | 10.10.0.11 | jenkins | 8090 | jenkins.corp.cmex.canon.com |
-| 10.10.0.12 | *reservada: observabilidad (Grafana)* | *8089* | *grafana* |
+| 10.10.0.12 | observabilidad | 8089 (Grafana) | grafana.corp.cmex.canon.com |
 | 10.10.0.13 | *reservada: Business Trip* | *8088* | *viajes* |
 
 **Puertos ocupados en el servidor — no usar:** 80, 443, 135, 139, 445, 2179, 3389, 5985, 47001 y los de la tabla.
@@ -574,6 +575,10 @@ Prueba el respaldo **a mano** una vez antes de programarlo, y pide a TI una **re
 - `http://viajes.corp.cmex.canon.com:8088` te manda solo a `https://`.
 - Jenkins › **Construir ahora** termina en `SUCCESS`.
 
+**Dar de alta en la observabilidad** (~20 min): exportadores en la VM, la VM y la dirección de la app en Prometheus.
+Paso a paso: [herramientas/observabilidad.md, sección 4](../herramientas/observabilidad.md#4-agregar-una-vm-nueva-de-canonapps).
+Al terminar, la VM aparece en el «Mapa de VMs» de Grafana y quedan activas sus alertas por correo.
+
 **Checklist antes de anunciarla:**
 - [ ] `ufw` activo; SSH solo desde 10.10.0.0/24; tu llave funciona.
 - [ ] Solo nginx publica puerto (`docker ps --format '{{.Names}} {{.Ports}}'`).
@@ -581,6 +586,7 @@ Prueba el respaldo **a mano** una vez antes de programarlo, y pide a TI una **re
 - [ ] HTTPS activo, cookies `Secure`, fecha de vencimiento anotada.
 - [ ] Respaldo programado, probado a mano, y la VM dentro de Arcserve.
 - [ ] Job de Jenkins con llave restringida.
+- [ ] VM y app en el «Mapa de VMs» de Grafana (estado «Arriba», sitio con código 200 y días del certificado).
 - [ ] Revisión de la VM sin sorpresas (anexo B).
 - [ ] **Inventario actualizado**: VM, IP, puertos, regla, DNS, llaves, certificado y bitácora.
 - [ ] Contraseñas en el gestor; nada pegado en chats.
@@ -595,6 +601,8 @@ Prueba el respaldo **a mano** una vez antes de programarlo, y pide a TI una **re
 |---|---|---|---|---|
 | `<App> <puerto>` (una por app) | El externo de la app | **Domain** | Red corporativa | Usuarios de la app |
 | `Jenkins 8090` | 8090 | Domain | Red corporativa | Despliegues |
+| `Observabilidad 8089` | 8089 | Domain | Red corporativa | Grafana |
+| windows_exporter (la crea su instalador) | 9182 | — | **Solo 10.10.0.12** | Métricas del servidor físico para Prometheus |
 | Escritorio remoto (Windows) | 3389 | Domain | *Hoy: cualquiera.* Objetivo: solo IPs de administradores | Administración |
 | WinRM (Windows) | 5985, 47001 | Domain/Private | *Hoy: cualquiera.* Objetivo: solo administradores | Administración |
 | Hyper-V (VMConnect) | 2179 | — | *Hoy: cualquiera.* Objetivo: solo administradores | Consola de VMs |
@@ -609,6 +617,7 @@ Prueba el respaldo **a mano** una vez antes de programarlo, y pide a TI una **re
 | Salida por omisión | allow |
 | SSH 22/tcp | Solo desde `10.10.0.0/24` (servidor y Jenkins) |
 | Puerto de la app | Abierto (el interno, p. ej. 80) |
+| node-exporter 9100/tcp | Solo desde `10.10.0.12` (observabilidad). cAdvisor `:8081` no necesita regla: escucha en la IP interna |
 | Todo lo demás | Cerrado. Bases, API y servicios internos **no** publican puerto en Docker |
 
 **Comprobar desde tu PC** qué responde en el servidor (no debe aparecer nada nuevo sin estar en el inventario):
@@ -671,10 +680,12 @@ Si `Get-VM` falla por completo: `Get-Service vmms` → `Start-Service vmms` (no 
 ## Anexo D. Retirar una app por completo
 
 En orden inverso (anota todo en la bitácora):
-1. Jenkins: borrar el job y la llave `deploy_<app>`.
-2. DNS: `Remove-DnsServerResourceRecord … -Name '<app>' -RRType CName -Force`.
-3. Servidor: quitar el reenvío NAT y la regla de firewall (sección 11, *Revertir*).
-4. GitHub: borrar la deploy key de la VM.
-5. Respaldo final de la app y confirmación con TI de que Arcserve tiene la última copia.
-6. `Stop-VM <vm>; Remove-VM <vm> -Force` y, solo cuando ya no se necesite, `Remove-Item H:\HyperV\VMs\<vm> -Recurse`.
-7. Liberar IP y puerto en la tabla 0.3 y en el inventario.
+1. Observabilidad: quitar la VM y sus direcciones de Prometheus **antes** de apagarla, o llegará la alerta «no responde»
+   ([herramientas/observabilidad.md](../herramientas/observabilidad.md#retirar-una-vm)).
+2. Jenkins: borrar el job y la llave `deploy_<app>`.
+3. DNS: `Remove-DnsServerResourceRecord … -Name '<app>' -RRType CName -Force`.
+4. Servidor: quitar el reenvío NAT y la regla de firewall (sección 11, *Revertir*).
+5. GitHub: borrar la deploy key de la VM.
+6. Respaldo final de la app y confirmación con TI de que Arcserve tiene la última copia.
+7. `Stop-VM <vm>; Remove-VM <vm> -Force` y, solo cuando ya no se necesite, `Remove-Item H:\HyperV\VMs\<vm> -Recurse`.
+8. Liberar IP y puerto en la tabla 0.3 y en el inventario.

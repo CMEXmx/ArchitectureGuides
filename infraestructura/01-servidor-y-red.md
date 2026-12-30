@@ -30,6 +30,7 @@ Red corporativa ──▶ 192.168.3.83 ──(NAT por puerto)──▶ NATSwitch
                                                         ├─ 10.10.0.1   servidor (puerta de enlace)
                                                         ├─ 10.10.0.10  central-analitica
                                                         ├─ 10.10.0.11  jenkins
+                                                        ├─ 10.10.0.12  observabilidad
                                                         └─ …
 ```
 
@@ -52,13 +53,13 @@ Configuración de red de cada VM (estática): IP `10.10.0.X/24` · puerta `10.10
 |---|---|---|---|---|---|
 | 10.10.0.10 | central-analitica | 6 · 16 GB · 200 GB | 8086→8086 (app), 8087→8087 (Superset) | analitica | ✅ Producción |
 | 10.10.0.11 | jenkins | 4 · 8 GB · 100 GB | 8090→8090 | jenkins | ✅ En uso |
-| 10.10.0.12 | *observabilidad* | *2 · 4 GB · 60 GB* | *8089* | *grafana* | 💡 Reservada |
+| 10.10.0.12 | observabilidad | 2 · 6 GB · 100 GB | 8089→8089 (Grafana) | grafana | ✅ En uso |
 | 10.10.0.13 | *viajes (Business Trip)* | *4 · 8 GB · 100 GB* | *8088→80* | *viajes* | 💡 Reservada |
 
 **Puertos del servidor que no se usan nunca:** 80, 443 (IIS), 135, 139, 445 (Windows/SMB), 2179 (Hyper-V), 3389 (RDP),
 5985, 47001 (WinRM).
 
-**Capacidad:** de 63 GB de RAM, hoy las VMs usan 24 GB. Deja siempre ≥ 16 GB para Windows y Hyper-V.
+**Capacidad:** de 63 GB de RAM, hoy las VMs usan 30 GB (38 GB con la VM viajes). Deja siempre ≥ 16 GB para Windows y Hyper-V.
 
 ### Cómo pedir una IP y un puerto
 
@@ -75,6 +76,7 @@ Zona `corp.cmex.canon.com` en 192.168.3.164.
 | `canonapps` | A | 192.168.3.83 — **si el servidor cambia de IP, solo se cambia este** |
 | `analitica` | CNAME | canonapps.corp.cmex.canon.com |
 | `jenkins` | CNAME | canonapps.corp.cmex.canon.com |
+| `grafana` | CNAME | canonapps.corp.cmex.canon.com |
 
 Regla: **un CNAME por app hacia `canonapps`**. Es solo un nombre interno; no abre puertos ni publica nada a internet.
 
@@ -88,8 +90,12 @@ Tres capas que deben coincidir para cada app:
 | Firewall de Windows | Servidor | Regla `<App> <puertos>`, entrada TCP, **perfil Domain** |
 | `ufw` | VM | Entrada denegada; SSH solo desde `10.10.0.0/24`; puerto interno de la app abierto |
 
-Reglas actuales del servidor creadas por nosotros: `Central Analitica 8086-8087` y `Jenkins 8090` (ambas perfil
-Domain). Estándar completo y comandos: [despliegues/01, sección 17](../despliegues/01-app-nueva-en-hyper-v.md#17-reglas-de-firewall-el-estándar-completo).
+Reglas actuales del servidor creadas por nosotros: `Central Analitica 8086-8087`, `Jenkins 8090` y
+`Observabilidad 8089` (perfil Domain), más la de **windows_exporter** (9182, creada por su instalador, que solo
+acepta a 10.10.0.12: Prometheus lee las métricas del servidor físico).
+
+**Puertos internos de observabilidad** (no se publican en el NAT): en cada VM, node-exporter `:9100` (`ufw`: solo
+desde 10.10.0.12) y cAdvisor `:8081` (en la IP interna). Detalle: [herramientas/observabilidad.md](../herramientas/observabilidad.md). Estándar completo y comandos: [despliegues/01, sección 17](../despliegues/01-app-nueva-en-hyper-v.md#17-reglas-de-firewall-el-estándar-completo).
 
 ## 6. Salidas de las VMs
 
@@ -99,6 +105,7 @@ Salen por el NAT con la IP 192.168.3.83:
 |---|---|
 | SQL Server corporativos (p. ej. 192.168.3.44:1433, `LNMEXDB1`) | DW, seguridad, RH (Employee) |
 | Directorio Activo `corp.cmex.canon.com:389` | Inicio de sesión con usuario de Windows |
-| Relay SMTP interno | Correos de las apps |
+| Relay SMTP interno `VA-App-Mail.cusa.canon.com:25` (STARTTLS con el certificado público de `smtp-relay.gmail.com`) | Correos de las apps y alertas de la observabilidad |
+| Apps de otros servidores (p. ej. `192.168.3.58`) | La observabilidad prueba que respondan (llegan desde 192.168.3.83) |
 | `ssh.github.com:443` | Código (el puerto 22 a internet está bloqueado) |
 | Repositorios de Ubuntu, Docker, imágenes (443) | Actualizaciones y construcción |

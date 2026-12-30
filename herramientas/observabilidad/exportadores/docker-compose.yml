@@ -1,5 +1,5 @@
 # Exportadores de una VM Linux de canonapps: node-exporter (sistema) y cAdvisor (contenedores).
-# Va en TODAS las VMs, incluida observabilidad. Guía: herramientas/observabilidad.md, paso 5.
+# Va en TODAS las VMs, incluida observabilidad. Guía: herramientas/observabilidad.md, sección 4.
 #   IP_VM=10.10.0.X en .env (la IP interna de esta VM) y: docker compose up -d
 # Escuchan solo en la IP interna; ufw deja entrar al 9100 solo desde 10.10.0.12. cAdvisor lo publica Docker
 # (ufw no lo filtra), pero en la IP interna: desde la red corporativa no se alcanza (el NAT no lo reenvía).

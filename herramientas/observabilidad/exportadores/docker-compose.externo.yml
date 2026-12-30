@@ -1,0 +1,16 @@
+# Variante para servidores FUERA de canonapps (p. ej. 192.168.3.58). Guía: herramientas/observabilidad.md, sección 7.
+# Uso, junto con el archivo base:
+#   docker compose -f docker-compose.yml -f docker-compose.externo.yml up -d
+# Por qué: en canonapps cAdvisor publica su puerto con Docker en la IP interna 10.10.0.X, que no se alcanza desde la
+# red corporativa. En un servidor con IP corporativa eso lo dejaría abierto a toda la red, porque Docker se salta ufw.
+# Aquí cAdvisor usa la red del host (como node-exporter), así el firewall del servidor SÍ lo filtra: abrir 9100 y
+# 8081 solo desde 192.168.3.83 (la IP con la que sale Prometheus).
+services:
+  cadvisor:
+    network_mode: host
+    ports: !reset []
+    command:
+      - --docker_only=true
+      - --housekeeping_interval=30s
+      - --listen_ip=${IP_VM:?Falta IP_VM en .env}
+      - --port=8081

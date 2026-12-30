@@ -22,7 +22,7 @@ desplegar y fácil de entender por quien llegue después.
    │                                                                            │
    │   ┌──────────── VM Ubuntu (una por app) ─────────────┐   ┌── VM tools ──┐  │
    │   │ ufw · SSH con llave · Docker Compose             │   │ Jenkins      │  │
-   │   │  ┌────────┐   ┌─────┐   ┌─────┐   ┌───────────┐  │   │ (Grafana…)   │  │
+   │   │  ┌────────┐   ┌─────┐   ┌─────┐   ┌───────────┐  │   │ Grafana      │  │
    │   │  │ nginx  │──▶│ web │──▶│ api │──▶│ base/otros│  │   └──────────────┘  │
    │   │  │ HTTPS  │   └─────┘   └─────┘   └───────────┘  │                     │
    │   │  └────────┘   solo nginx publica puerto          │                     │
@@ -33,7 +33,7 @@ desplegar y fácil de entender por quien llegue después.
 ```
 
 - **Una VM por aplicación** (Ubuntu Server LTS) dentro de Hyper-V. Si una app falla o se actualiza, las demás no se enteran.
-- **Una VM para herramientas** compartidas (Jenkins hoy; observabilidad después).
+- **Una VM por herramienta** compartida: Jenkins (despliegues) y observabilidad (Grafana, Prometheus y alertas por correo).
 - **Todo corre en Docker Compose.** El único contenedor que publica un puerto es **nginx**; lo demás habla por redes internas de Docker.
 - **HTTPS con la CA interna** del dominio: las PCs ya confían en ella, no hay avisos en el navegador.
 - **Despliegue manual y controlado** desde Jenkins: un botón, sin pegar comandos en producción.
@@ -57,7 +57,7 @@ desplegar y fácil de entender por quien llegue después.
 |---|---|---|
 | [infraestructura/](infraestructura/README.md) | Cómo está montado el servidor y los **estándares**: Docker, nginx, TLS, seguridad base, respaldos | Su README |
 | [despliegues/](despliegues/README.md) | **Paso a paso** para publicar una app nueva en el servidor Windows (Hyper-V), actualizarla, regresarla de versión, y los errores que ya nos salieron | [01-app-nueva-en-hyper-v.md](despliegues/01-app-nueva-en-hyper-v.md) |
-| [herramientas/](herramientas/README.md) | Una guía por herramienta compartida (**Jenkins** hoy; Grafana, Prometheus, etc. después) y la plantilla para agregar otra | Su README |
+| [herramientas/](herramientas/README.md) | Una guía por herramienta compartida (**Jenkins**, **observabilidad**) y la plantilla para agregar otra | Su README |
 
 ## 4. Rutas rápidas
 
@@ -72,7 +72,11 @@ desplegar y fácil de entender por quien llegue después.
 | Revisar que corrieron los respaldos | [infraestructura/06-respaldos.md](infraestructura/06-respaldos.md) |
 | Poner HTTPS o renovar un certificado | [despliegues/01-app-nueva-en-hyper-v.md](despliegues/01-app-nueva-en-hyper-v.md) → sección 13 |
 | Instalar o mantener Jenkins | [herramientas/jenkins.md](herramientas/jenkins.md) |
-| Agregar una herramienta (p. ej. Grafana) | [herramientas/](herramientas/README.md) → plantilla |
+| Ver cómo están las VMs y las apps | **https://grafana.corp.cmex.canon.com:8089** › «Mapa de VMs» |
+| Vigilar una VM o servidor nuevo | [herramientas/observabilidad.md](herramientas/observabilidad.md) → secciones 4 y 6 |
+| Vigilar una app o dirección nueva | [herramientas/observabilidad.md](herramientas/observabilidad.md) → sección 5 |
+| Cambiar quién recibe las alertas, o silenciarlas | [herramientas/observabilidad.md](herramientas/observabilidad.md) → sección 7 |
+| Agregar una herramienta | [herramientas/](herramientas/README.md) → plantilla |
 | Actualizar o regresar una versión | [despliegues/02-actualizar-y-revertir.md](despliegues/02-actualizar-y-revertir.md) |
 | Preparar el repositorio de una app nueva | [despliegues/04-requisitos-de-una-app.md](despliegues/04-requisitos-de-una-app.md) |
 | Datos de una app ya desplegada | [despliegues/apps/](despliegues/apps/README.md) |
@@ -107,7 +111,8 @@ Ponerlos en el calendario del equipo, con responsable:
 | Mes | Parches del servidor físico, en ventana acordada con TI | [infraestructura/05](infraestructura/05-seguridad-base.md) |
 | Semana | Revisar que corrieron los respaldos (app, Jenkins, Arcserve) | [infraestructura/06](infraestructura/06-respaldos.md#6-revisión-rápida) |
 | Año | Probar una restauración (de la app y de una VM con Arcserve) | [infraestructura/06](infraestructura/06-respaldos.md#5-probar-una-restauración) |
-| **Oct 2028** | Renovar el certificado de Central de Analítica (vence 2028-12-28) | [infraestructura/04](infraestructura/04-tls-certificados.md#4-renovar) |
+| Mes | Revisar el «Mapa de VMs»: RAM, disco y contenedores cerca de su tope; ajustar antes de que alerten | [herramientas/observabilidad.md](herramientas/observabilidad.md#9-operación) |
+| **Oct 2028** | Renovar los certificados de Central de Analítica, Jenkins y Grafana (vencen a fines de dic 2028; la alerta avisa 30 días antes) | [infraestructura/04](infraestructura/04-tls-certificados.md#4-renovar) |
 | Al dar de baja a alguien | Quitar su llave de las VMs, su usuario de Jenkins y sus permisos; cambiar las contraseñas que conocía | [infraestructura/05](infraestructura/05-seguridad-base.md) |
 
 ## 7. Cómo mantener este repositorio

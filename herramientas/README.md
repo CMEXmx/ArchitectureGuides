@@ -6,10 +6,8 @@ propia VM (no en la de una app) y cada una tiene su guía.
 | Herramienta | Para qué | Estado | Guía |
 |---|---|---|---|
 | **Jenkins** | Desplegar las apps con un botón (manual, controlado) | ✅ En uso | [jenkins.md](jenkins.md) |
-| **Grafana** | Tableros de salud: CPU, memoria, disco, contenedores, errores | 💡 Propuesta | — |
-| **Prometheus** + node-exporter + cAdvisor | Juntar las métricas que muestra Grafana | 💡 Propuesta | — |
+| **Observabilidad** (Grafana + Prometheus + blackbox + Alertmanager; node-exporter, cAdvisor y windows_exporter en cada máquina) | Qué hace cada VM, si cada app responde, cuándo vencen los certificados y **alertas por correo** | ✅ En uso | [observabilidad.md](observabilidad.md) |
 | **Loki** | Juntar los logs de todos los contenedores en un solo lugar | 💡 Propuesta | — |
-| **Uptime Kuma** | Avisar si una app deja de responder | 💡 Propuesta | — |
 
 ## Agregar una herramienta
 

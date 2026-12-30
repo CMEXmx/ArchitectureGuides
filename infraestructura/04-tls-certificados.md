@@ -54,6 +54,10 @@ Resumen:
 |---|---|---|---|---|
 | analitica.corp.cmex.canon.com, canonapps.corp.cmex.canon.com | central-analitica | 2026-12-29 | **2028-12-28** | Octubre 2028 |
 | jenkins.corp.cmex.canon.com | jenkins | 2026-12-30 | **Diciembre 2028** | Octubre 2028 |
+| grafana.corp.cmex.canon.com | observabilidad | 2026-12-30 | **2028-12-29** | Octubre 2028 |
+
+La observabilidad vigila los días que le quedan a cada certificado y **avisa por correo 30 días antes** (y otra vez a
+los 7). Ver [herramientas/observabilidad.md](../herramientas/observabilidad.md#7-alertas-por-correo).
 
 ## 6. Lo que la app debe cumplir con HTTPS
 
