@@ -1,0 +1,83 @@
+# Architecture Guides — Canon México
+
+Estándares y guías para **desarrollar, montar, desplegar y operar** las aplicaciones internas de Canon México.
+Aquí está lo que hay que saber para que una app nueva quede igual que las demás: segura, respaldada, fácil de
+desplegar y fácil de entender por quien llegue después.
+
+> Este repositorio **no guarda contraseñas, llaves ni certificados**. Solo dice *dónde viven* y *cómo se usan*.
+> Los secretos van en el gestor de contraseñas del equipo.
+
+---
+
+## 1. Cómo está armado todo (vista general)
+
+```
+                       Red corporativa (dominio corp.cmex.canon.com)
+                                         │
+              DNS: analitica, jenkins, … → canonapps.corp.cmex.canon.com
+                                         │
+   ┌─────────────────────────────────────▼──────────────────────────────────────┐
+   │  Servidor físico «canonapps» — Windows Server 2022 + Hyper-V               │
+   │  Firewall de Windows (perfil Domain) · NAT por puerto · Arcserve (respaldo) │
+   │                                                                            │
+   │   ┌──────────── VM Ubuntu (una por app) ─────────────┐   ┌── VM tools ──┐  │
+   │   │ ufw · SSH con llave · Docker Compose             │   │ Jenkins      │  │
+   │   │  ┌────────┐   ┌─────┐   ┌─────┐   ┌───────────┐  │   │ (Grafana…)   │  │
+   │   │  │ nginx  │──▶│ web │──▶│ api │──▶│ base/otros│  │   └──────────────┘  │
+   │   │  │ HTTPS  │   └─────┘   └─────┘   └───────────┘  │                     │
+   │   │  └────────┘   solo nginx publica puerto          │                     │
+   │   └──────────────────────────────────────────────────┘                     │
+   └────────────────────────────────────────────────────────────────────────────┘
+                                         │
+          SQL Server corporativos (DW, seguridad, RH) · CA interna · correo (SMTP)
+```
+
+- **Una VM por aplicación** (Ubuntu Server LTS) dentro de Hyper-V. Si una app falla o se actualiza, las demás no se enteran.
+- **Una VM para herramientas** compartidas (Jenkins hoy; observabilidad después).
+- **Todo corre en Docker Compose.** El único contenedor que publica un puerto es **nginx**; lo demás habla por redes internas de Docker.
+- **HTTPS con la CA interna** del dominio: las PCs ya confían en ella, no hay avisos en el navegador.
+- **Despliegue manual y controlado** desde Jenkins: un botón, sin pegar comandos en producción.
+- **Respaldos en dos capas:** la app respalda sus datos dentro de su VM; Arcserve copia el servidor completo a otro servidor cada noche.
+
+## 2. Principios (lo que no se negocia)
+
+| # | Principio | En la práctica |
+|---|---|---|
+| 1 | **Seguro por omisión** | HTTPS, contenedores sin root y de solo lectura, secretos fuera del código, firewall que niega todo salvo lo necesario |
+| 2 | **Repetible** | La app se instala con **un script** (`instalar.sh`) que se puede repetir sin romper nada; nada «a mano» que no esté escrito |
+| 3 | **Versiones fijas** | Imágenes de Docker con etiqueta **y** digest; nada de `latest` en producción |
+| 4 | **Aislado** | Una VM por app; puertos internos sin publicar; cuentas de base de datos con el mínimo permiso |
+| 5 | **Respaldado y probado** | Sin respaldo programado y una restauración probada, la app no se anuncia |
+| 6 | **Documentado** | Cada cambio de red, puerto, DNS o llave se anota en el inventario el mismo día |
+| 7 | **Reversible** | Todo cambio tiene su «cómo regresar» escrito antes de aplicarlo |
+
+## 3. Las guías
+
+| Carpeta | Para qué | Empieza por |
+|---|---|---|
+| [infraestructura/](infraestructura/README.md) | Cómo está montado el servidor y los **estándares**: Docker, nginx, TLS, seguridad base, respaldos | Su README |
+| [despliegues/](despliegues/README.md) | **Paso a paso** para publicar una app nueva en el servidor Windows (Hyper-V), actualizarla, regresarla de versión, y los errores que ya nos salieron | [01-app-nueva-en-hyper-v.md](despliegues/01-app-nueva-en-hyper-v.md) |
+| [herramientas/](herramientas/README.md) | Una guía por herramienta compartida (**Jenkins** hoy; Grafana, Prometheus, etc. después) y la plantilla para agregar otra | Su README |
+
+## 4. Rutas rápidas
+
+| Quiero… | Ve a |
+|---|---|
+| Desplegar una app nueva | [despliegues/01-app-nueva-en-hyper-v.md](despliegues/01-app-nueva-en-hyper-v.md) |
+| Saber qué puerto o IP está libre | [despliegues/01-app-nueva-en-hyper-v.md](despliegues/01-app-nueva-en-hyper-v.md) → sección 0.3 |
+| Registrar una app en Jenkins | [despliegues/01-app-nueva-en-hyper-v.md](despliegues/01-app-nueva-en-hyper-v.md) → sección 14 |
+| Reglas de firewall (servidor y VM) | [despliegues/01-app-nueva-en-hyper-v.md](despliegues/01-app-nueva-en-hyper-v.md) → sección 17 |
+| Armar el `docker-compose` de mi app | [infraestructura/](infraestructura/README.md) → estándar Docker |
+| Poner HTTPS o renovar un certificado | [despliegues/01-app-nueva-en-hyper-v.md](despliegues/01-app-nueva-en-hyper-v.md) → sección 13 |
+| Instalar o mantener Jenkins | [herramientas/jenkins.md](herramientas/jenkins.md) |
+| Agregar una herramienta (p. ej. Grafana) | [herramientas/](herramientas/README.md) → plantilla |
+| Resolver un error raro | [despliegues/03-errores-comunes.md](despliegues/03-errores-comunes.md) |
+
+## 5. Cómo mantener este repositorio
+
+- **Se escribe en español**, en frases cortas y con comandos que se puedan copiar tal cual.
+- Cada comando dice **dónde** se corre: *servidor (PowerShell admin)*, *VM (bash)* o *tu PC*.
+- Si algo de aquí ya no es cierto, se corrige en el mismo cambio que lo hizo falso.
+- Nada de contraseñas, llaves, certificados ni datos de personas. Hallazgos de seguridad abiertos **no** van aquí:
+  van en la auditoría (documento confidencial, fuera de este repo).
+- Una guía nueva sigue la forma de las existentes: *qué es · cuándo usarla · pasos · cómo comprobar · cómo revertir*.
