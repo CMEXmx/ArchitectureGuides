@@ -1,0 +1,13 @@
+# Direcciones que usa la gente. blackbox las abre como un navegador del dominio (comprueba el certificado con la CA
+# interna) y mide cuándo vence. Módulo https_2xx por omisión; para algo sin HTTPS: __param_module: http_2xx.
+- targets: [https://analitica.corp.cmex.canon.com:8086/login]
+  labels: { app: Central de Analítica, vm: central-analitica }
+- targets: [https://analitica.corp.cmex.canon.com:8087/health]
+  labels: { app: Superset (Central de Analítica), vm: central-analitica }
+- targets: [https://jenkins.corp.cmex.canon.com:8090/login]
+  labels: { app: Jenkins, vm: jenkins }
+- targets: [https://grafana.corp.cmex.canon.com:8089/api/health]
+  labels: { app: Grafana, vm: observabilidad }
+# Fuera de canonapps, pero Business Trip depende de ella:
+- targets: [http://192.168.3.58:8087/salud]
+  labels: { app: Maestros Contables, vm: "192.168.3.58", __param_module: http_2xx }

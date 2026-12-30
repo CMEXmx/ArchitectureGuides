@@ -1,0 +1,37 @@
+# Qué mide Prometheus. Las máquinas y sitios viven en objetivos/*.yml: agregar o quitar uno = editar ese archivo
+# (Prometheus lo relee solo, sin reiniciar). Cada objetivo lleva etiquetas que alimentan el tablero «Mapa de VMs»:
+#   vm, app, funcion, responsable, ambiente.
+global:
+  scrape_interval: 30s
+  evaluation_interval: 30s
+
+scrape_configs:
+  - job_name: prometheus
+    static_configs:
+      - targets: [localhost:9090]
+        labels: { vm: observabilidad, app: Observabilidad }
+
+  # Sistema de cada VM Linux (CPU, RAM, disco, red): node-exporter en :9100.
+  - job_name: node
+    file_sd_configs: [{ files: [/etc/prometheus/objetivos/vms.yml] }]
+
+  # Cada contenedor de cada VM: cAdvisor en :8081.
+  - job_name: contenedores
+    file_sd_configs: [{ files: [/etc/prometheus/objetivos/contenedores.yml] }]
+
+  # El servidor físico Windows / Hyper-V: windows_exporter en :9182.
+  - job_name: windows
+    file_sd_configs: [{ files: [/etc/prometheus/objetivos/windows.yml] }]
+
+  # ¿Responde cada app por HTTPS y cuándo vence su certificado? (blackbox).
+  - job_name: sitios
+    metrics_path: /probe
+    params: { module: [https_2xx] }
+    file_sd_configs: [{ files: [/etc/prometheus/objetivos/sitios.yml] }]
+    relabel_configs:
+      - source_labels: [__address__]
+        target_label: __param_target
+      - source_labels: [__param_target]
+        target_label: instance
+      - target_label: __address__
+        replacement: blackbox:9115

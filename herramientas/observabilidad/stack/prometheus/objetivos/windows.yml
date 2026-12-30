@@ -1,0 +1,4 @@
+# Servidor físico (Hyper-V). 10.10.0.1 es su IP en la red interna de las VMs; el firewall de Windows solo deja
+# entrar al 9182 desde 10.10.0.12.
+- targets: [10.10.0.1:9182]
+  labels: { vm: SIS-3007, app: Servidor Hyper-V, funcion: "Servidor físico: aloja todas las VMs", responsable: TI + Desarrollo, ambiente: produccion }

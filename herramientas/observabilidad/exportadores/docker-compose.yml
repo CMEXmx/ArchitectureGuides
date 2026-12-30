@@ -1,0 +1,45 @@
+# Exportadores de una VM Linux de canonapps: node-exporter (sistema) y cAdvisor (contenedores).
+# Va en TODAS las VMs, incluida observabilidad. Guía: herramientas/observabilidad.md, paso 5.
+#   IP_VM=10.10.0.X en .env (la IP interna de esta VM) y: docker compose up -d
+# Escuchan solo en la IP interna; ufw deja entrar al 9100 solo desde 10.10.0.12. cAdvisor lo publica Docker
+# (ufw no lo filtra), pero en la IP interna: desde la red corporativa no se alcanza (el NAT no lo reenvía).
+
+x-base: &base
+  restart: unless-stopped
+  security_opt: ["no-new-privileges:true"]
+  logging:
+    driver: json-file
+    options: { max-size: "10m", max-file: "3" }
+
+services:
+  node-exporter:
+    <<: *base
+    image: prom/node-exporter:v1.13.1@sha256:7296504d4ada44b7d7ab4431e27e9f9900d8488f8d55842f4b12ae2704e16dfe
+    container_name: node-exporter
+    mem_limit: 128m
+    cap_drop: [ALL]
+    read_only: true
+    # Red y procesos del host: así mide la VM, no el contenedor.
+    network_mode: host
+    pid: host
+    command:
+      - --path.rootfs=/host
+      - --web.listen-address=${IP_VM:?Falta IP_VM en .env}:9100
+    volumes:
+      - /:/host:ro,rslave
+
+  cadvisor:
+    <<: *base
+    image: ghcr.io/google/cadvisor:v0.62.0@sha256:9147ad910480c9e00cc47cd5519b9477de2e91c643faa9f85f1226cb3a23d8f3
+    container_name: cadvisor
+    mem_limit: 256m
+    command: [--docker_only=true, --housekeeping_interval=30s]
+    ports:
+      - "${IP_VM:?Falta IP_VM en .env}:8081:8080"
+    # Lee el estado de Docker (solo lectura). Es el precio de ver cada contenedor: quien controle cAdvisor ve el
+    # socket de Docker. Por eso no se publica fuera de la red interna.
+    volumes:
+      - /:/rootfs:ro
+      - /var/run:/var/run:ro
+      - /sys:/sys:ro
+      - /var/lib/docker/:/var/lib/docker:ro

@@ -1,0 +1,102 @@
+# Observabilidad de canonapps (VM observabilidad, 10.10.0.12). Guía: herramientas/observabilidad.md
+#   cd /opt/guias/herramientas/observabilidad/stack && docker compose up -d
+# Solo nginx publica puerto (8089, HTTPS). Prometheus, Grafana y blackbox quedan en la red interna de Docker.
+# Versiones fijas por digest (2026-12-30): actualizar a propósito, cambiando etiqueta y digest juntos.
+
+x-base: &base
+  restart: unless-stopped
+  cap_drop: [ALL]
+  security_opt: ["no-new-privileges:true"]
+  logging:
+    driver: json-file
+    options: { max-size: "10m", max-file: "3" }
+
+services:
+  prometheus:
+    <<: *base
+    image: prom/prometheus:v3.17.0@sha256:a6f2ddb4d32d78318cb4b13444db5bc15121785be19b74599ae1067a9a20761c
+    container_name: obs-prometheus
+    mem_limit: 2g
+    read_only: true
+    command:
+      - --config.file=/etc/prometheus/prometheus.yml
+      - --storage.tsdb.path=/prometheus
+      # Lo que pase primero: 30 días o 30 GB (el disco de la VM es de 96 GB).
+      - --storage.tsdb.retention.time=30d
+      - --storage.tsdb.retention.size=30GB
+      # Recargar la configuración sin reiniciar: docker compose kill -s SIGHUP prometheus
+    volumes:
+      - ./prometheus:/etc/prometheus:ro
+      - prometheus_data:/prometheus
+    networks: [obs]
+
+  blackbox:
+    <<: *base
+    image: prom/blackbox-exporter:v0.30.0@sha256:a4b19cef2800d1ab47dd77f7feb9cd9295d45419b0354339f45c912358b5286e
+    container_name: obs-blackbox
+    mem_limit: 128m
+    read_only: true
+    command: [--config.file=/etc/blackbox/blackbox.yml]
+    volumes:
+      - ./blackbox:/etc/blackbox:ro
+      # Raíz de la CA interna (pública): así comprueba los certificados como un navegador del dominio.
+      - /etc/canonapps/ca/cmex-ca.pem:/etc/ssl/cmex-ca.pem:ro
+    # Las apps se prueban por su nombre real (TLS con el nombre del certificado), pero por la red interna: desde una
+    # VM el NAT del servidor no regresa a 192.168.3.83 («hairpin»).
+    extra_hosts:
+      - "analitica.corp.cmex.canon.com:10.10.0.10"
+      - "jenkins.corp.cmex.canon.com:10.10.0.11"
+      - "grafana.corp.cmex.canon.com:10.10.0.12"
+    networks: [obs]
+
+  grafana:
+    <<: *base
+    image: grafana/grafana:13.4.1@sha256:5733544633c2af3000acf7cb689848aaa9a87f8562d15e3f27b3f0f1341263a7
+    container_name: obs-grafana
+    mem_limit: 1g
+    env_file: .env   # GF_SECURITY_ADMIN_USER y GF_SECURITY_ADMIN_PASSWORD (ver .env.example)
+    environment:
+      GF_SERVER_ROOT_URL: https://grafana.corp.cmex.canon.com:8089/
+      GF_SECURITY_COOKIE_SECURE: "true"
+      GF_SECURITY_COOKIE_SAMESITE: lax
+      GF_SECURITY_DISABLE_GRAVATAR: "true"
+      GF_SECURITY_CONTENT_SECURITY_POLICY: "true"
+      GF_USERS_ALLOW_SIGN_UP: "false"
+      GF_AUTH_ANONYMOUS_ENABLED: "false"
+      # Sin telemetría ni consultas a internet.
+      GF_ANALYTICS_REPORTING_ENABLED: "false"
+      GF_ANALYTICS_CHECK_FOR_UPDATES: "false"
+      GF_ANALYTICS_CHECK_FOR_PLUGIN_UPDATES: "false"
+      GF_NEWS_NEWS_FEED_ENABLED: "false"
+    volumes:
+      - ./grafana/provisioning:/etc/grafana/provisioning:ro
+      - grafana_data:/var/lib/grafana
+    networks: [obs]
+
+  nginx:
+    <<: *base
+    image: nginx:1.30.8@sha256:755983e0e0e568e4c86297cc91485d7a6f9fb73e42d8a19cdba3eac9e8b8cfc9
+    container_name: obs-nginx
+    mem_limit: 128m
+    user: "101:101"
+    read_only: true
+    tmpfs: [/tmp, "/var/cache/nginx:uid=101,gid=101"]
+    ports:
+      - "8089:8089"
+    volumes:
+      - ./nginx.conf:/etc/nginx/nginx.conf:ro
+      - /etc/canonapps/tls:/etc/nginx/tls:ro
+    depends_on: [grafana]
+    networks: [obs]
+
+networks:
+  obs:
+    name: obs
+    # Subred fija: ufw de esta VM la deja llegar al node-exporter (que corre en la red del host).
+    ipam:
+      config:
+        - subnet: 172.30.0.0/24
+
+volumes:
+  prometheus_data:
+  grafana_data:

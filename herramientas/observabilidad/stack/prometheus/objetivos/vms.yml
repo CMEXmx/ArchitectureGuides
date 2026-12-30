@@ -1,0 +1,9 @@
+# VMs Linux con node-exporter (:9100). Al crear o retirar una VM, actualizar aquí y en contenedores.yml.
+- targets: [10.10.0.10:9100]
+  labels: { vm: central-analitica, app: Central de Analítica, funcion: "Ventas NZ: web, API, Superset y su base", responsable: Desarrollo, ambiente: produccion }
+- targets: [10.10.0.11:9100]
+  labels: { vm: jenkins, app: Jenkins, funcion: "Despliegues con un botón", responsable: Desarrollo, ambiente: produccion }
+- targets: [10.10.0.12:9100]
+  labels: { vm: observabilidad, app: Observabilidad, funcion: "Métricas, tableros y alertas (Prometheus, Grafana)", responsable: Desarrollo, ambiente: produccion }
+# - targets: [10.10.0.13:9100]
+#   labels: { vm: viajes, app: Business Trip, funcion: "Solicitud, aprobación y compra de viajes", responsable: Desarrollo, ambiente: produccion }
