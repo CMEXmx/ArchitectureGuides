@@ -64,10 +64,12 @@ desplegar y fácil de entender por quien llegue después.
 | Quiero… | Ve a |
 |---|---|
 | Desplegar una app nueva | [despliegues/01-app-nueva-en-hyper-v.md](despliegues/01-app-nueva-en-hyper-v.md) |
-| Saber qué puerto o IP está libre | [despliegues/01-app-nueva-en-hyper-v.md](despliegues/01-app-nueva-en-hyper-v.md) → sección 0.3 |
+| Saber qué puerto o IP está libre | [infraestructura/01-servidor-y-red.md](infraestructura/01-servidor-y-red.md) → asignaciones |
 | Registrar una app en Jenkins | [despliegues/01-app-nueva-en-hyper-v.md](despliegues/01-app-nueva-en-hyper-v.md) → sección 14 |
 | Reglas de firewall (servidor y VM) | [despliegues/01-app-nueva-en-hyper-v.md](despliegues/01-app-nueva-en-hyper-v.md) → sección 17 |
-| Armar el `docker-compose` de mi app | [infraestructura/](infraestructura/README.md) → estándar Docker |
+| Armar el `docker-compose` de mi app | [infraestructura/02-estandar-docker.md](infraestructura/02-estandar-docker.md) y [03-estandar-nginx.md](infraestructura/03-estandar-nginx.md) |
+| Ver cuándo vence un certificado | [infraestructura/04-tls-certificados.md](infraestructura/04-tls-certificados.md) |
+| Revisar que corrieron los respaldos | [infraestructura/06-respaldos.md](infraestructura/06-respaldos.md) |
 | Poner HTTPS o renovar un certificado | [despliegues/01-app-nueva-en-hyper-v.md](despliegues/01-app-nueva-en-hyper-v.md) → sección 13 |
 | Instalar o mantener Jenkins | [herramientas/jenkins.md](herramientas/jenkins.md) |
 | Agregar una herramienta (p. ej. Grafana) | [herramientas/](herramientas/README.md) → plantilla |
