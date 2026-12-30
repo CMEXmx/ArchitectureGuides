@@ -78,7 +78,39 @@ desplegar y fácil de entender por quien llegue después.
 | Datos de una app ya desplegada | [despliegues/apps/](despliegues/apps/README.md) |
 | Resolver un error raro | [despliegues/03-errores-comunes.md](despliegues/03-errores-comunes.md) |
 
-## 5. Cómo mantener este repositorio
+## 5. Accesos que necesita quien opere el servidor
+
+Las guías dicen **cómo**; sin estos accesos no se puede hacer nada. Cada persona con **sus propias** cuentas y llaves:
+nada compartido.
+
+| Para | Acceso | Cómo se obtiene |
+|---|---|---|
+| Entrar al servidor (escritorio remoto, Hyper-V, NAT, firewall, DNS) | Cuenta de dominio con permisos de administrador en SIS-3007 y para crear registros DNS | TI |
+| Entrar a las VMs | **Llave SSH propia** (con frase de paso) dada de alta en cada VM | Alguien con acceso la agrega ([despliegues/01](despliegues/01-app-nueva-en-hyper-v.md), paso 5.2) |
+| Consola de una VM (si falla SSH) | Contraseñas de `data-admin`, `jenkins-admin`, … | **Gestor de contraseñas del equipo** |
+| Firmar certificados | Permiso de inscripción en la plantilla `WebServer` de la CA `cmex-corp-SIS-1526-CA` | TI (si no lo tiene, TI firma la solicitud) |
+| Desplegar | **Usuario propio** en Jenkins | Un administrador de Jenkins |
+| Crear deploy keys | Administrador del repositorio en GitHub (`CMEXmx`) | Dueño de la organización. Para desplegar no hace falta |
+| Respaldos del servidor | Contacto del responsable de Arcserve (`\\SIS-2171`) | TI |
+
+Documentos que **no** están en este repositorio (confidenciales), con el responsable de la infraestructura: el
+inventario detallado y la auditoría de seguridad.
+
+## 6. Recordatorios periódicos
+
+Ponerlos en el calendario del equipo, con responsable:
+
+| Cada | Qué | Guía |
+|---|---|---|
+| Mes | Mantenimiento de Jenkins (respaldo → imagen → plugins → despliegue de prueba) | [herramientas/jenkins.md](herramientas/jenkins.md#4-mantenimiento-mensual) |
+| Mes | Revisión de cada VM con `~/auditar.sh` y del servidor (anexos A y B) | [despliegues/01](despliegues/01-app-nueva-en-hyper-v.md#anexo-a-revisión-del-servidor-solo-lee) |
+| Mes | Parches del servidor físico, en ventana acordada con TI | [infraestructura/05](infraestructura/05-seguridad-base.md) |
+| Semana | Revisar que corrieron los respaldos (app, Jenkins, Arcserve) | [infraestructura/06](infraestructura/06-respaldos.md#6-revisión-rápida) |
+| Año | Probar una restauración (de la app y de una VM con Arcserve) | [infraestructura/06](infraestructura/06-respaldos.md#5-probar-una-restauración) |
+| **Oct 2028** | Renovar el certificado de Central de Analítica (vence 2028-12-28) | [infraestructura/04](infraestructura/04-tls-certificados.md#4-renovar) |
+| Al dar de baja a alguien | Quitar su llave de las VMs, su usuario de Jenkins y sus permisos; cambiar las contraseñas que conocía | [infraestructura/05](infraestructura/05-seguridad-base.md) |
+
+## 7. Cómo mantener este repositorio
 
 - **Se escribe en español**, en frases cortas y con comandos que se puedan copiar tal cual.
 - Cada comando dice **dónde** se corre: *servidor (PowerShell admin)*, *VM (bash)* o *tu PC*.
