@@ -1,0 +1,12 @@
+# Tableros como código: los JSON de dashboards/json/ se cargan solos en la carpeta «canonapps».
+# No se editan en la pantalla (se perderían): se cambia el JSON en git, git pull y se recargan solos (30 s).
+apiVersion: 1
+providers:
+  - name: canonapps
+    folder: canonapps
+    type: file
+    disableDeletion: true
+    allowUiUpdates: false
+    updateIntervalSeconds: 30
+    options:
+      path: /etc/grafana/provisioning/dashboards/json
