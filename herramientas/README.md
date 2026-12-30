@@ -13,7 +13,7 @@ propia VM (no en la de una app) y cada una tiene su guía.
 
 ## Agregar una herramienta
 
-1. Copiar `_plantilla.md` (por escribir) como `<herramienta>.md` y llenarla **antes** de instalar.
+1. Copiar [_plantilla.md](_plantilla.md) como `<herramienta>.md` y llenarla **antes** de instalar.
 2. Revisar que cumpla los estándares de [infraestructura/](../infraestructura/README.md): Docker endurecido, versión
    fija, HTTPS, sin acceso anónimo, respaldo.
 3. Pedir puerto y nombre DNS, y anotarlos en el inventario.

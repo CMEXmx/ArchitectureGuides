@@ -73,6 +73,9 @@ desplegar y fácil de entender por quien llegue después.
 | Poner HTTPS o renovar un certificado | [despliegues/01-app-nueva-en-hyper-v.md](despliegues/01-app-nueva-en-hyper-v.md) → sección 13 |
 | Instalar o mantener Jenkins | [herramientas/jenkins.md](herramientas/jenkins.md) |
 | Agregar una herramienta (p. ej. Grafana) | [herramientas/](herramientas/README.md) → plantilla |
+| Actualizar o regresar una versión | [despliegues/02-actualizar-y-revertir.md](despliegues/02-actualizar-y-revertir.md) |
+| Preparar el repositorio de una app nueva | [despliegues/04-requisitos-de-una-app.md](despliegues/04-requisitos-de-una-app.md) |
+| Datos de una app ya desplegada | [despliegues/apps/](despliegues/apps/README.md) |
 | Resolver un error raro | [despliegues/03-errores-comunes.md](despliegues/03-errores-comunes.md) |
 
 ## 5. Cómo mantener este repositorio
