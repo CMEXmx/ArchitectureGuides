@@ -8,6 +8,9 @@
   labels: { app: Jenkins, vm: jenkins }
 - targets: [https://grafana.corp.cmex.canon.com:8089/api/health]
   labels: { app: Grafana, vm: observabilidad }
-# Fuera de canonapps, pero Business Trip depende de ella:
+# --- Fuera de canonapps (otros servidores): solo se prueba la dirección, sin instalar nada allá. ---
+# Sin HTTPS todavía: módulo http_2xx (no hay certificado que medir).
 - targets: [http://192.168.3.58:8087/salud]
   labels: { app: Maestros Contables, vm: "192.168.3.58", __param_module: http_2xx }
+- targets: [http://192.168.3.58:8086/login]
+  labels: { app: Business Trip (192.168.3.58), vm: "192.168.3.58", __param_module: http_2xx }
